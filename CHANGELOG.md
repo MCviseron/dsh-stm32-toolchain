@@ -7,6 +7,13 @@
 > 本文件曾在开发中被误覆盖，0.1.0 的内容是依据当时的开发记录重建的：条目真实，
 > 但原始措辞已不可考。
 
+## [Unreleased]
+
+### 不再阻塞 DSH 更新
+- 桥接进程改用**用户目录**的 Node（`~/.dsh/dsh-runtimes/.../node.exe`），不再占用安装目录里的 `resources\runtime\...\node.exe`（安装器要重写它，被占用就会「更新尚未安装」）；仍支持 `DSH_STM32_NODE` / `DSH_NODE_EXECUTABLE` 覆盖；
+- 桥接收到 stdin EOF（已与 Host 完成 MCP 握手后）、SIGTERM、SIGINT 时**毫秒级退出**：先结束所有 SSE 长连接、清定时器、关 HTTP 服务再退出；实测 8–11 ms（原先要等 MCP 的 2 s + SIGTERM + 2 s，会吃掉 Host 的 5 s 退场预算）；
+- Host 侧 `/api/dsh-stm32-toolchain/stream` 的 SSE 响应在插件退场时主动销毁，避免在途 socket 拖住停止/加锁。
+
 ## [0.2.8] - 2026-11-13
 
 - 兼容 DSH 0.2.2-rc.3：`@deepseek-ai/dsh-mcp-client` 现有范围 `^0.2.2-rc.1` 已覆盖（同元组预发布），无需追加；已核对 rc.3 的导出（`Config/ReconnectSchema/SERVER_NAME_PATTERN/apply/assertTemplateSyntax/connectionStatusOf/createMcpToolDefinition/inject/name/probeServer/resolveReconnectPolicy`）与 `serverName/command/args/env/cwd/toolCallTimeoutMs/failOnStartupError/reconnect` 字段均在。
