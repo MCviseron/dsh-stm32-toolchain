@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+- 修复弹窗打磨：pip 找不到 python 时不再显示 `spawn C:\PY ENOENT`，而是「找不到这个 python：… （点「填入 Python 路径」…）」；弹窗里的结果行按成败红/绿着色。
+
 - 修 `pip-install-pyserial` 里的变量遮蔽：局部 `const log = …` 把日志函数盖住了，失败分支一调 `log('sys', …)` 就抛 `log is not a function`（面板「修复」弹窗里显示的就是它）；改名 `tail` 并回归验证失败分支。
 
 ### 修掉「设置了却不生效」的同类 bug（审计结果）
