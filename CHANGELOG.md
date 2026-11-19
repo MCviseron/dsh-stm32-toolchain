@@ -9,6 +9,13 @@
 
 ## [Unreleased]
 
+### 修掉「设置了却不生效」的同类 bug（审计结果）
+- **doctor 读设置**：python 路径以前写死，填错也显示就绪（已修）；
+- **重启丢工具路径**：启动回读写的是 `settings.uv4Path/cubeMxPath/pythonPath`，运行时读的却是 `uv4/cubeMx/python`，重启后自定义路径全丢（已修，并补 `arduinoCliPath`）；
+- **「重试次数」无效**：`settings.retry` 之前无人使用；现在接到全量缓存的 `attempts` 与串口烧录首轮 `connect` 尝试次数；
+- **「ESP 端口」无效**：输入框写的是 `espPort`（默认 23，从未用于连接），实际连接用 `espCtrlPort/espPipePort`；现在该输入框改控制端口（默认 3333），标签改为「ESP 控制端口」；
+- **arduino-cli 路径不可配**：`settings.arduinoCli` 只读不写；设置页新增「arduino-cli 路径」，`set-tools` 接受 `arduinoCliPath`，启动会回读。
+
 ### 环境修复（第一步）
 - 环境检测里**未通过**的项右侧出现「修复」按钮，点开是修复弹窗：原文保留「现状 / 需要」两行提示（不删任何原有理由），再给可执行动作；
 - 新增桥接动作 `set-tool-path`：接受目录或 exe，目录会在其中（及一层子目录）自动找 `UV4.exe` / `STM32CubeMX.exe` / `python.exe`，找不到就如实返回 `found:false`，不写脏值；
