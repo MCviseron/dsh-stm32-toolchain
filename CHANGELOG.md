@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+- 修 `pip-install-pyserial` 里的变量遮蔽：局部 `const log = …` 把日志函数盖住了，失败分支一调 `log('sys', …)` 就抛 `log is not a function`（面板「修复」弹窗里显示的就是它）；改名 `tail` 并回归验证失败分支。
+
 ### 修掉「设置了却不生效」的同类 bug（审计结果）
 - **doctor 读设置**：python 路径以前写死，填错也显示就绪（已修）；
 - **重启丢工具路径**：启动回读写的是 `settings.uv4Path/cubeMxPath/pythonPath`，运行时读的却是 `uv4/cubeMx/python`，重启后自定义路径全丢（已修，并补 `arduinoCliPath`）；
