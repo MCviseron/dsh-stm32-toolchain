@@ -9,6 +9,12 @@
 
 ## [Unreleased]
 
+### 设置页与「修复」不再各写各的
+- 真因：工具路径有两套存储——设置页写宿主配置（启动时变 `DSH_STM32_*` 环境变量），「修复 → 填入路径」只写桥接的 `.state.json`，所以设置页永远看不到修复结果；而当两边不一致时，`.state.json` 还会**覆盖**环境变量，等于设置页改了也会被吞掉；
+- 现在**宿主设置为唯一真源**：桥接启动不再从 `.state.json` 回读 `uv4Path/cubeMxPath/pythonPath/arduinoCliPath`（改为只认环境变量）；
+- 「修复 → 填入路径」成功后，额外把同一个值写进宿主设置（`/settings/mutate`），设置页随即显示；设置页保存本身早已会 `set-tools` 推给运行中的桥接，两个方向都通了；
+- 宿主设置新增 `arduinoCliPath` 字段并映射为 `DSH_STM32_ARDUINO_CLI`；桥接设置补上该键的默认值（此前 `settings.arduinoCli` 恒为 undefined）。
+
 - 修复弹窗打磨：pip 找不到 python 时不再显示 `spawn C:\PY ENOENT`，而是「找不到这个 python：… （点「填入 Python 路径」…）」；弹窗里的结果行按成败红/绿着色。
 
 - 修 `pip-install-pyserial` 里的变量遮蔽：局部 `const log = …` 把日志函数盖住了，失败分支一调 `log('sys', …)` 就抛 `log is not a function`（面板「修复」弹窗里显示的就是它）；改名 `tail` 并回归验证失败分支。
