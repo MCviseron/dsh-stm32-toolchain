@@ -9,6 +9,10 @@
 
 ## [Unreleased]
 
+### 许可证修复（T7）
+- 许可证项的修复弹窗补 5 条判断依据（这是提示，不改许可证）：TOOLS.INI 的 `LIC0=` 只是弱判据；先看 Keil → License Management 的 Product 与到期日；MDK-Lite 的 32 KB 限制对本工程（约 10 KB）不构成问题；绑定 MAC/CID 的许可证换机/换网卡会失效；多版本 Keil 或非默认路径会造成误判；
+- 顺手修掉一个**假绿**：Keil 完全没装时 `licensed` 为 `null`，原来用 `!== false` 判断会显示 ✓；改为只有确认 `licensed === true` 才算通过，detail 区分「已授权 / 没有 LIC0 / 没找到 Keil」。
+
 ### 设置页与「修复」不再各写各的
 - 真因：工具路径有两套存储——设置页写宿主配置（启动时变 `DSH_STM32_*` 环境变量），「修复 → 填入路径」只写桥接的 `.state.json`，所以设置页永远看不到修复结果；而当两边不一致时，`.state.json` 还会**覆盖**环境变量，等于设置页改了也会被吞掉；
 - 现在**宿主设置为唯一真源**：桥接启动不再从 `.state.json` 回读 `uv4Path/cubeMxPath/pythonPath/arduinoCliPath`（改为只认环境变量）；
