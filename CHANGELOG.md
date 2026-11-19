@@ -9,6 +9,9 @@
 
 ## [Unreleased]
 
+- 修「清空 python 路径后不再自动探测」：`doctor()` 之前还会回看 `process.env.DSH_STM32_PYTHON`，而运行中进程的环境变量是启动时的陈旧值，会在用户清空后把旧值接回来。现在 doctor 只认传入值，空则用内置默认（自动探测）；`pip-install-pyserial` 同步同一套规则；
+- python 项的 `detail` 区分两种情况：`找不到这个 python：<路径>`（路径不存在）与 `没导入 serial`（python 在但没有 pyserial），避免把路径错误读成库没装。
+
 ### 填错的路径不再被静默回落掩盖
 - `findUV4` / `findCubeMx` / `findArduinoCli`：**显式配置了就只认它**，路径不存在直接返回空，不再悄悄改用自动探测到的另一份安装（「填错也显示 ✓」的真因就在这）；
 - 环境项据此如实报错并点名是哪条路径：`设置的路径不存在：D:\nope\UV4.exe`，`need` 里提示「改到真实存在的 …，或清空让它自动探测」；
