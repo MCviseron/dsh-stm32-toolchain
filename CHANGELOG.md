@@ -9,6 +9,13 @@
 
 ## [Unreleased]
 
+### 下载中心（T11/T12，链接待填）
+- 新增 `lib/downloads.json`（内置清单兜底）：keil / keygen / cubemx / python / arduino 各含 `plugin`(直链)、`quark`、`baidu`、`lanzou` 与 `note`；
+- 桥接新增 `get-downloads`：优先拉服务器清单（设置里的「下载清单地址」，4 s 超时，逐项合并，缺项保留内置值，结果缓存 5 分钟），失败则用内置那份并在日志说明；
+- 桥接新增 `open-url`：只接受 http/https，走 `cmd /c start`（mac/linux 用 open/xdg-open），支持 `dryRun` 便于自测；
+- 修复弹窗里每个工具都有对应的下载按钮：有任意一条链接才可点，否则显示「（未配置）」；点击弹出下载选择弹窗（插件内/夸克/百度/蓝奏，只列已配置的来源）；
+- 设置页新增「下载清单地址 (URL)」，宿主设置映射为 `DSH_STM32_DOWNLOAD_MANIFEST`。
+
 ### 许可证修复（T7）
 - 许可证项的修复弹窗补 5 条判断依据（这是提示，不改许可证）：TOOLS.INI 的 `LIC0=` 只是弱判据；先看 Keil → License Management 的 Product 与到期日；MDK-Lite 的 32 KB 限制对本工程（约 10 KB）不构成问题；绑定 MAC/CID 的许可证换机/换网卡会失效；多版本 Keil 或非默认路径会造成误判；
 - 顺手修掉一个**假绿**：Keil 完全没装时 `licensed` 为 `null`，原来用 `!== false` 判断会显示 ✓；改为只有确认 `licensed === true` 才算通过，detail 区分「已授权 / 没有 LIC0 / 没找到 Keil」。

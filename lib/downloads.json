@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-14",
+  "note": "下载清单（内置兜底）。正式使用时把同一份 JSON 放到服务器上，并在插件设置里填「下载清单地址」，插件会优先用服务器那份。",
+  "items": {
+    "keil": {
+      "label": "Keil MDK",
+      "plugin": "",
+      "quark": "",
+      "baidu": "",
+      "lanzou": "",
+      "note": "安装教程：待补"
+    },
+    "keygen": {
+      "label": "Keil 注册机",
+      "plugin": "",
+      "quark": "",
+      "baidu": "",
+      "lanzou": "",
+      "note": "仅外链，插件不保存任何文件"
+    },
+    "cubemx": {
+      "label": "STM32CubeMX",
+      "plugin": "",
+      "quark": "",
+      "baidu": "",
+      "lanzou": "",
+      "note": ""
+    },
+    "python": {
+      "label": "Python",
+      "plugin": "https://www.python.org/downloads/windows/",
+      "quark": "",
+      "baidu": "",
+      "lanzou": "",
+      "note": "官方下载页"
+    },
+    "arduino": {
+      "label": "arduino-cli / 开发板核心",
+      "plugin": "",
+      "quark": "",
+      "baidu": "",
+      "lanzou": "",
+      "note": "国内镜像待补"
+    }
+  }
+}
