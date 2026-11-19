@@ -137,7 +137,7 @@ check('the gradient drives the panel background',
   internals.logBackground(internals.logPrefs({ logBgGradient: true, logBgFrom: '#101010', logBgTo: '#303030' })) === 'linear-gradient(135deg, #101010, #303030)',
   internals.logBackground(internals.logPrefs({ logBgGradient: true })))
 check('the sample covers every channel',
-  ['build', 'flash', 'serial', 'sys'].every((channel) => internals.LOG_SAMPLES.some((sample) => sample.channel === channel)))
+  ['build', 'flash', 'serial', 'firmware', 'sys'].every((channel) => internals.LOG_SAMPLES.some((sample) => sample.channel === channel)))
 
 check('log prefs read the settings',
   internals.logPrefs({ logFontSize: 15, logLineHeight: 1.8, logMaxLines: 900, logWrap: false, logTimestamps: true }).timestamps === true &&

@@ -12,9 +12,10 @@ function check(name, condition, detail) {
 }
 
 check('the bridge can check the environment', bridge.includes("case 'env-check'"))
+/* 串口设备与 ESP 桥接是随时变化的状态，已从环境检测移出（只留固有能力） */
 check('the check covers every toolchain piece',
-  ['keil', 'license', 'cube', 'python', 'ports', 'esp', 'arduino', 'project'].every((id) => bridge.includes("id: '" + id + "'")))
+  ['keil', 'license', 'cube', 'python', 'arduino', 'project'].every((id) => bridge.includes("id: '" + id + "'")))
 check('the ESP is probed on its control port', bridge.includes('function espPing('))
-check('every failing item carries a fix hint', (bridge.match(/need: '/g) || []).length >= 8)
+check('every failing item carries a fix hint', (bridge.match(/need: '/g) || []).length >= 6)
 check('the panel renders the checklist', client.includes('"环境" + (state.env'))
 check('the panel can re-run the check', client.includes('run("env-check")'))

@@ -9,6 +9,10 @@
 
 ## [Unreleased]
 
+### 环境与预览
+- 环境检测移除「串口设备」「ESP 桥接」两项（它们是随时变化的状态，不是固有能力；在线信息仍在状态卡与串口卡显示），环境项由 8 项减为 6 项；
+- 设置里的日志预览补上 **固件** 频道样本行（此前只有 编译/烧录/串口/系统 四种颜色能预览）。
+
 ### 不再阻塞 DSH 更新
 - 桥接进程改用**用户目录**的 Node（`~/.dsh/dsh-runtimes/.../node.exe`），不再占用安装目录里的 `resources\runtime\...\node.exe`（安装器要重写它，被占用就会「更新尚未安装」）；仍支持 `DSH_STM32_NODE` / `DSH_NODE_EXECUTABLE` 覆盖；
 - 桥接收到 stdin EOF（已与 Host 完成 MCP 握手后）、SIGTERM、SIGINT 时**毫秒级退出**：先结束所有 SSE 长连接、清定时器、关 HTTP 服务再退出；实测 8–11 ms（原先要等 MCP 的 2 s + SIGTERM + 2 s，会吃掉 Host 的 5 s 退场预算）；
