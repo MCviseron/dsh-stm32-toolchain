@@ -16,6 +16,7 @@ check('the bridge can check the environment', bridge.includes("case 'env-check'"
 check('the check covers every toolchain piece',
   ['keil', 'license', 'cube', 'python', 'arduino', 'project'].every((id) => bridge.includes("id: '" + id + "'")))
 check('the ESP is probed on its control port', bridge.includes('function espPing('))
-check('every failing item carries a fix hint', (bridge.match(/need: '/g) || []).length >= 6)
+check('every failing item carries a fix hint', /* 提示可能是条件表达式（例如填错路径时给不同建议），所以只数 need: 字段 */
+  (bridge.match(/need:/g) || []).length >= 6)
 check('the panel renders the checklist', client.includes('"环境" + (state.env'))
 check('the panel can re-run the check', client.includes('run("env-check")'))

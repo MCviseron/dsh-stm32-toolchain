@@ -9,6 +9,11 @@
 
 ## [Unreleased]
 
+### 填错的路径不再被静默回落掩盖
+- `findUV4` / `findCubeMx` / `findArduinoCli`：**显式配置了就只认它**，路径不存在直接返回空，不再悄悄改用自动探测到的另一份安装（「填错也显示 ✓」的真因就在这）；
+- 环境项据此如实报错并点名是哪条路径：`设置的路径不存在：D:\nope\UV4.exe`，`need` 里提示「改到真实存在的 …，或清空让它自动探测」；
+- 编译/烧录仍会在缺 UV4 时给出明确错误（`UV4.exe not found: set the Keil path in the plugin settings`），不会静默失败。
+
 ### 下载中心（T11/T12，链接待填）
 - 新增 `lib/downloads.json`（内置清单兜底）：keil / keygen / cubemx / python / arduino 各含 `plugin`(直链)、`quark`、`baidu`、`lanzou` 与 `note`；
 - 桥接新增 `get-downloads`：优先拉服务器清单（设置里的「下载清单地址」，4 s 超时，逐项合并，缺项保留内置值，结果缓存 5 分钟），失败则用内置那份并在日志说明；
