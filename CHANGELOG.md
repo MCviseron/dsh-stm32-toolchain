@@ -7,7 +7,7 @@
 > 本文件曾在开发中被误覆盖，0.1.0 的内容是依据当时的开发记录重建的：条目真实，
 > 但原始措辞已不可考。
 
-## [Unreleased]
+## [0.2.9] - 2026-11-21
 
 - 兼容 DSH 0.2.2-rc.5：`@deepseek-ai/dsh-mcp-client` 现有范围 `^0.2.2-rc.1` 已覆盖（同元组预发布），无需追加；已核对 rc.5 导出（`Config/ReconnectSchema/SERVER_NAME_PATTERN/apply/assertTemplateSyntax/connectionStatusOf/createMcpToolDefinition/inject/name/probeServer/resolveReconnectPolicy`）与 `serverName/command/args/env/cwd/toolCallTimeoutMs/failOnStartupError/reconnect` 字段均在。
 
