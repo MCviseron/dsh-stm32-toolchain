@@ -9,6 +9,8 @@
 
 ## [Unreleased]
 
+- 兼容 DSH 0.2.2-rc.5：`@deepseek-ai/dsh-mcp-client` 现有范围 `^0.2.2-rc.1` 已覆盖（同元组预发布），无需追加；已核对 rc.5 导出（`Config/ReconnectSchema/SERVER_NAME_PATTERN/apply/assertTemplateSyntax/connectionStatusOf/createMcpToolDefinition/inject/name/probeServer/resolveReconnectPolicy`）与 `serverName/command/args/env/cwd/toolCallTimeoutMs/failOnStartupError/reconnect` 字段均在。
+
 - 修「清空 python 路径后不再自动探测」：`doctor()` 之前还会回看 `process.env.DSH_STM32_PYTHON`，而运行中进程的环境变量是启动时的陈旧值，会在用户清空后把旧值接回来。现在 doctor 只认传入值，空则用内置默认（自动探测）；`pip-install-pyserial` 同步同一套规则；
 - python 项的 `detail` 区分两种情况：`找不到这个 python：<路径>`（路径不存在）与 `没导入 serial`（python 在但没有 pyserial），避免把路径错误读成库没装。
 
