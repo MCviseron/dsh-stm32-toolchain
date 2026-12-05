@@ -7,6 +7,14 @@
 > 本文件曾在开发中被误覆盖，0.1.0 的内容是依据当时的开发记录重建的：条目真实，
 > 但原始措辞已不可考。
 
+## [Unreleased]
+
+### 例行检查脚本不再因 DSH 改布局而失效
+- DSH 0.2.2-rc.5 的安装布局删掉了 `~/.dsh/dsh-runtimes/*/runtime.json`，`scripts/check-dsh-version.mjs` 只认那一个来源，于是整次检查 `exit 1 / runtime.json without desktopVersion`；
+- 改为四路兜底，按可信度与代价排序：`runtime.json` → 卸载注册表的 `DisplayVersion` → `app.asar` 里的 `package.json` → 可执行文件 `FileVersion`；任一路拿到版本即继续，全失败才报错，错误信息写明试过哪几路；
+- 顺手处理 asar 的 4 字节对齐（数据区起点可能比 `16+headerSize` 多 0~3 字节，逐个试读并用 JSON 校验），否则读出来的是错位字节；
+- 新增 `--debug-detect` 开关，逐路打印检测结果，布局再变时可直接定位是哪一路坏了。
+
 ## [0.2.9] - 2026-11-21
 
 - 兼容 DSH 0.2.2-rc.5：`@deepseek-ai/dsh-mcp-client` 现有范围 `^0.2.2-rc.1` 已覆盖（同元组预发布），无需追加；已核对 rc.5 导出（`Config/ReconnectSchema/SERVER_NAME_PATTERN/apply/assertTemplateSyntax/connectionStatusOf/createMcpToolDefinition/inject/name/probeServer/resolveReconnectPolicy`）与 `serverName/command/args/env/cwd/toolCallTimeoutMs/failOnStartupError/reconnect` 字段均在。

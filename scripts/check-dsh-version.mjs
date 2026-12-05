@@ -10,7 +10,8 @@
  *   3  the host API surface we rely on changed - a human must review
  *   1  the check itself failed (offline, unreadable runtime.json, ...)
  */
-import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync, openSync, readSync, closeSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -80,16 +81,102 @@ function rangeAccepts(range, version) {
   })
 }
 
-function installedVersion() {
+/** 从 runtime.json 读桌面端版本（DSH 旧布局；新布局已不再写这个文件）。 */
+function fromRuntimeJson() {
   const base = join(process.env.USERPROFILE || process.env.HOME || '', '.dsh', 'dsh-runtimes')
-  if (!existsSync(base)) throw new Error('no ~/.dsh/dsh-runtimes')
+  if (!existsSync(base)) return null
   for (const entry of readdirSync(base)) {
     const file = join(base, entry, 'runtime.json')
     if (!existsSync(file)) continue
-    const info = JSON.parse(readFileSync(file, 'utf8'))
-    if (info.desktopVersion) return { version: info.desktopVersion, runtime: entry, node: info.node }
+    try {
+      const info = JSON.parse(readFileSync(file, 'utf8'))
+      if (info.desktopVersion) return { version: info.desktopVersion, runtime: entry, node: info.node, detectedBy: 'runtime.json' }
+    } catch { /* 损坏的 runtime.json 不该让整个检查失败 */ }
   }
-  throw new Error('runtime.json without desktopVersion')
+  return null
+}
+
+/** 卸载注册表里的 DisplayVersion / InstallLocation：Windows 上最权威的"装的是哪个版本"。 */
+function fromRegistry() {
+  const script = [
+    '$list = Get-ItemProperty @("HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*","HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*") -ErrorAction SilentlyContinue |',
+    "  Where-Object { $_.DisplayName -like '*DeepSeek*Harness*' } | Select-Object -First 1 DisplayVersion, InstallLocation;",
+    'if ($list) { $list | ConvertTo-Json -Compress }',
+  ].join(' ')
+  try {
+    const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', timeout: 25000 }).trim()
+    if (!out) return null
+    const info = JSON.parse(out)
+    if (!info || !info.DisplayVersion) return null
+    return { version: String(info.DisplayVersion).trim(), runtime: 'desktop', node: process.version, detectedBy: 'registry', installDir: info.InstallLocation || '' }
+  } catch {
+    return null
+  }
+}
+
+/** app.asar 里自带的 package.json 版本（用于注册表读不到时）。 */
+function asarVersion(asarPath) {
+  if (!asarPath || !existsSync(asarPath)) return null
+  const fd = openSync(asarPath, 'r')
+  try {
+    const head = Buffer.alloc(16)
+    readSync(fd, head, 0, 16, 0)
+    const headerSize = head.readUInt32LE(12)
+    if (!headerSize || headerSize > 64 * 1024 * 1024) return null
+    const indexBuf = Buffer.alloc(headerSize)
+    readSync(fd, indexBuf, 0, headerSize, 16)
+    const index = JSON.parse(indexBuf.toString('utf8').replace(/\u0000+$/, ''))
+    const entry = index.files && index.files['package.json']
+    if (!entry || !entry.size) return null
+    const body = Buffer.alloc(entry.size)
+    /* 数据区按 4 字节对齐，实际起点可能比 16+headerSize 多出 0..3 字节：逐个试读并校验 JSON */
+    for (let pad = 0; pad <= 3; pad += 1) {
+      try {
+        readSync(fd, body, 0, entry.size, 16 + headerSize + pad + Number(entry.offset))
+        const pkg = JSON.parse(body.toString('utf8'))
+        if (pkg && pkg.version) return pkg.version
+      } catch { /* 试下一个对齐位置 */ }
+    }
+    return null
+  } catch {
+    return null
+  } finally {
+    closeSync(fd)
+  }
+}
+
+/** 兜底：可执行文件的 FileVersion。 */
+function fromExe(installDir) {
+  if (!installDir) return null
+  try {
+    const script = `$exe = Get-ChildItem -LiteralPath '${String(installDir).replace(/'/g, "''")}' -Filter *.exe -File -ErrorAction SilentlyContinue | Select-Object -First 1; if ($exe) { $exe.VersionInfo.FileVersion }`
+    const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8', timeout: 25000 }).trim()
+    return out || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 四路兜底，按可信度与代价排序：runtime.json -> 卸载注册表 -> app.asar -> exe FileVersion。
+ * DSH 新布局删掉了 runtime.json，所以单靠它会让整个例行检查 exit 1。
+ */
+function installedVersion() {
+  const direct = fromRuntimeJson()
+  if (direct) return direct
+
+  const registry = fromRegistry()
+  if (registry) return registry
+
+  const asarPath = process.env.DSH_APP_ASAR
+    || (process.env.DSH_INSTALL_DIR ? String(process.env.DSH_INSTALL_DIR).replace(/\\/g, '/').replace(/\/resources\/app\.asar[\s\S]*$/, '/resources/app.asar') : '')
+  const version = asarVersion(asarPath)
+  if (version) return { version, runtime: 'app.asar', node: process.version, detectedBy: 'app.asar' }
+
+  const exe = fromExe(registry && registry.installDir)
+  if (exe) return { version: exe, runtime: 'exe', node: process.version, detectedBy: 'exe FileVersion' }
+
+  throw new Error('无法确定已安装的 DSH 版本（runtime.json 缺失，注册表/app.asar/exe 都读不到）')
 }
 
 async function latestFromFeed() {
@@ -108,6 +195,20 @@ async function latestFromNpm(name) {
   const tags = packument['dist-tags'] || {}
   const candidates = Object.values(tags)
   return candidates.filter(Boolean).sort((a, b) => compare(b, a))[0] || null
+}
+
+if (args.includes('--debug-detect')) {
+  const registry = fromRegistry()
+  const asarGuess = process.env.DSH_APP_ASAR
+    || (registry && registry.installDir ? join(registry.installDir, 'resources', 'app.asar') : '')
+  console.log(JSON.stringify({
+    runtimeJson: fromRuntimeJson(),
+    registry,
+    asarPath: asarGuess || '(unknown)',
+    asarVersion: asarVersion(asarGuess),
+    exeVersion: fromExe(registry && registry.installDir),
+  }, null, 2))
+  process.exit(0)
 }
 
 const result = { at: new Date().toISOString(), exit: 0, verdict: 'compatible', installed: null, latest: null, source: null, ranges: [], contract: [] }
