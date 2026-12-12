@@ -7,7 +7,9 @@
 > 本文件曾在开发中被误覆盖，0.1.0 的内容是依据当时的开发记录重建的：条目真实，
 > 但原始措辞已不可考。
 
-## [Unreleased]
+## [0.2.10] - 2026-12-12
+
+- 工作流固化：新增 `AGENTS.md`（九步工作流程 + 发布分级纪律 + CI Release 约定）；`publish.yml` 补 GitHub Release 自动创建作业（npm 校验通过后从 CHANGELOG 抽正文，已存在则跳过），权限改 `contents: write`，并把发布后的 registry 轮询窗口从 8×12s 放宽到 30×20s、超时只告警不判失败（此前 0.2.5/0.2.8/0.2.9 都被这个假红命中）。
 
 ### 例行检查脚本不再因 DSH 改布局而失效
 - DSH 0.2.2-rc.5 的安装布局删掉了 `~/.dsh/dsh-runtimes/*/runtime.json`，`scripts/check-dsh-version.mjs` 只认那一个来源，于是整次检查 `exit 1 / runtime.json without desktopVersion`；

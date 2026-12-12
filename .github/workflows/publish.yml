@@ -13,7 +13,7 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write        # GitHub Release creation reads and writes repository releases
   id-token: write        # npm trusted publishing (OIDC), no long-lived token
 
 jobs:
@@ -84,11 +84,67 @@ jobs:
           fi
           npm publish --access public --provenance --registry=https://registry.npmjs.org --json | tee "$RUNNER_TEMP/publish.json"
           echo "--- registry check ---"
-          for i in 1 2 3 4 5 6 7 8; do
+          # npm 的 CDN 传播有延迟，窗口给足 10 分钟；超时只告警不算失败，
+          # 真正的判定交给下一个 job 的 release 步骤（它必须查到版本才继续）。
+          for i in $(seq 1 30); do
             SEEN=$(npm view "dsh-stm32-toolchain@$VER" version --registry=https://registry.npmjs.org 2>/dev/null || true)
             echo "attempt $i: $SEEN"
             if [ -n "$SEEN" ]; then exit 0; fi
-            sleep 12
+            sleep 20
           done
-          echo "::error::npm publish returned success but $VER never showed up in the registry"
+          echo "::warning::npm publish returned success but $VER is not visible in the registry yet"
+
+  # GitHub Release 由 CI 补全：npm 上确认版本存在后，从 CHANGELOG 对应段落取正文。
+  # 已存在则跳过，所以重跑 tag 不会冲突。
+  release:
+    needs: publish
+    if: startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Wait for npm to show the version
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          echo "waiting for dsh-stm32-toolchain@$VER"
+          for i in $(seq 1 30); do
+            SEEN=$(npm view "dsh-stm32-toolchain@$VER" version --registry=https://registry.npmjs.org 2>/dev/null || true)
+            if [ -n "$SEEN" ]; then echo "found: $SEEN"; exit 0; fi
+            echo "attempt $i: not yet"
+            sleep 20
+          done
+          echo "::error::$VER never appeared on npm, refusing to create a release for an unpublished version"
           exit 1
+
+      - name: Create release from CHANGELOG
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            echo "release v$VER already exists - skipping"
+            exit 0
+          fi
+          # 取 `## [VER]` 到下一个 `## ` 之间的正文；标题行与末尾空行一并去掉。
+          BODY=$(awk -v ver="$VER" '
+            $0 ~ "^## \\["ver"\\]" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md)
+          if [ -z "$(printf '%s' "$BODY" | tr -d '[:space:]')" ]; then
+            echo "::notice::no CHANGELOG section for $VER, using a one-line body"
+            BODY="版本 $VER。详见 CHANGELOG.md。"
+          fi
+          printf '%s\n' "$BODY" > "$RUNNER_TEMP/notes.md"
+          echo "--- release notes ---"
+          cat "$RUNNER_TEMP/notes.md"
+          gh release create "v$VER" --title "v$VER" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

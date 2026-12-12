@@ -51,9 +51,11 @@ node scripts/check-dsh-version.mjs --json   # 给自动化用
 - 验收必须包含真实功能验证：面板能渲染（node test/client.test.mjs）、桥接能起（test/bridge.test.mjs）、
   烧录协议单测（test/erase/sector-erase/write-memory）全过；有条件时向我要真机烧录确认。
 - 发布失败（403/2FA/冻结）不重试，回退本地 tag 并写 docs/release-pending.md 记录待补发版本。
-- 除这个例行流程外，不要主动打 tag；平时由我自己打 tag。
+- 发布分级见仓库根目录 AGENTS.md：修复类补丁版可直接发布；引入新功能的大版本先征得同意。
 ```
 
+> 发布与工作流约定以 `AGENTS.md` 为准（九步流程、发布分级、CI 自动创建 GitHub Release）。
+>
 > 注意：DSH 的会话定时任务只在 DSH 运行且本会话可用时触发，停机期间错过的那次不会补跑。
 > 如果希望「电脑没开也照查」，需要用 GitHub Actions 的 cron（只检测 + 开 issue，不发版）。
 
