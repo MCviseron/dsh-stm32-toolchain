@@ -7,6 +7,19 @@
 > 本文件曾在开发中被误覆盖，0.1.0 的内容是依据当时的开发记录重建的：条目真实，
 > 但原始措辞已不可考。
 
+## [0.2.11] - 2026-12-14
+
+### 兼容 DSH 0.3.0-rc.1
+- **破坏性变更修复**：`@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1` 把 React 组件从主入口搬到了 `./client` 子路径（主入口只剩 node 侧的 `apply`）。此前我们的 `require("@deepseek-ai/dsh-client-ui-primitives")` 只能拿到 `{apply}`，`Menu`/`Switch` 双双为 `null`，下拉框静默退回原生 `<select>`。现在按 `./client` → 裸包名的顺序尝试，取第一个真正带 `Menu`/`Switch` 的入口；
+- 契约核对：`dsh-mcp-client@0.3.0-rc.1` 仍导出 `Config / apply / inject / name / createMcpToolDefinition`（新增 `McpClientHost / McpLocalError / McpToolError`，未使用），`serverName/command/args/env/cwd/toolCallTimeoutMs/failOnStartupError/reconnect` 八个字段全在；`dsh-client-ui-primitives@0.3.0-rc.1` 的 `./client` 子路径提供 `Menu`/`Switch`；
+- 声明范围追加 `|| ^0.3.0-rc.1`（保留全部旧范围）：`dependencies` 的 `dsh-mcp-client` 与 `peerDependencies` 的 `dsh-client-ui-primitives`。
+
+### 例行检查脚本修掉两个假阴性
+- **陈旧来源优先**：`runtime.json` 记录的是运行时包版本，桌面升级后长期停留在旧值（实测桌面已 0.3.0-rc.1，`runtime.json` 仍是 0.2.2-rc.5）。原来「先命中先用」，会拿旧版本去比更新源，得出「无需更新」。改为汇总四路来源、**取最高版本**，并在 `sources`/`stale` 里保留每条来源与落后说明；
+- **跳过范围检查**：原判定先比 `latest <= installed` 就直接 `compatible`，根本没看声明范围。于已装新版本、范围还停在旧值时漏报（实测 0.3.0-rc.1 一度被判 compatible，范围其实是 `^0.2.2-rc.1`）。改为先判范围（`acceptsLatest` + 新增 `acceptsInstalled`），再看版本大小。
+
+### 已知的环境侧问题（非插件缺陷）
+- 升级后 DSH 进程启动于 15:31、而 `~/.dsh/profiles/desktop/cordis.patch.yml` 在 15:37 被迁移改写，运行中的宿主仍用旧内容，导致 `stm32-toolchain`、`matlab-mcp` 等条目未上树（`plugin_manager` 报 `unknown-plugin`）。**重启 DSH 即可恢复**。
 ## [0.2.10] - 2026-12-12
 
 - 工作流固化：新增 `AGENTS.md`（九步工作流程 + 发布分级纪律 + CI Release 约定）；`publish.yml` 补 GitHub Release 自动创建作业（npm 校验通过后从 CHANGELOG 抽正文，已存在则跳过），权限改 `contents: write`，并把发布后的 registry 轮询窗口从 8×12s 放宽到 30×20s、超时只告警不判失败（此前 0.2.5/0.2.8/0.2.9 都被这个假红命中）。

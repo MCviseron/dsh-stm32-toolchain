@@ -4,6 +4,12 @@
 与 `@deepseek-ai/schemastery`（配置 schema）。只要这两处的 API 面不变，插件在 DSH 的新版本上就能继续工作；
 面板侧（`lib/client.js`）只依赖浏览器全局与 `dsh.client.inject` 注入的槽位。
 
+## 0.3.0-rc.1 兼容记录（2026-12-14）
+
+- `dsh-client-ui-primitives` 的 React 组件移到了 `./client` 子路径，主入口只剩 node 侧的 `apply`。插件的 `lib/client.js` 已按 `./client` → 裸包名 的顺序解析，两者都不可用时才退回原生控件。
+- `dsh-mcp-client@0.3.0-rc.1` 的导出与配置字段和我们使用的一致，无需改调用方式。
+- 升级后若面板的 `stm32` 工具消失，先比较 `~/.dsh/profiles/desktop/cordis.patch.yml` 的修改时间与 DSH 进程启动时间；文件更晚说明宿主仍用旧内容，重启即可。
+
 ## 一键检查
 
 ```bash

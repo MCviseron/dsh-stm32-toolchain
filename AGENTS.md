@@ -29,6 +29,15 @@
 - GitHub Release 由 CI 自动创建（tag → publish.yml → 校验 npm 成功 → 从 CHANGELOG 提取正文 → gh release create，已存在则跳过）；本地 gh 仅作兜底。
 - 每个已发布版本都应有对应的 GitHub Release（用 gh 补全）；release 正文从 `CHANGELOG.md` 对应版本段落提取，不再放桌面文件；历史上已放到桌面的 release 文件在发布完成后可删除。
 
+## 附：本机推送需要代理
+
+直连 GitHub 会 `Connection was reset`；本机 7897 端口有代理在听，推送前先设：
+
+```bash
+export HTTPS_PROXY=http://127.0.0.1:7897 HTTP_PROXY=http://127.0.0.1:7897
+```
+
+（同一环境下 `git push`、`npm view`、`gh` 都需要它。）
 ## 附：本仓库的检测与验收
 
 ```bash

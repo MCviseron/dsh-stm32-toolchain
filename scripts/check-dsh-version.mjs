@@ -161,22 +161,39 @@ function fromExe(installDir) {
  * 四路兜底，按可信度与代价排序：runtime.json -> 卸载注册表 -> app.asar -> exe FileVersion。
  * DSH 新布局删掉了 runtime.json，所以单靠它会让整个例行检查 exit 1。
  */
+/**
+ * 汇总所有来源，取**最高**版本。
+ *
+ * runtime.json 记录的是"运行时包"版本，桌面应用升级后它可能长时间停留在旧值
+ * （实测：桌面已 0.3.0-rc.1，runtime.json 仍是 0.2.2-rc.5）。若按"先命中先用"，
+ * 就会拿旧版本去比更新源，得出"无需更新"的假阴性。取最高值可以同时容忍两个方向
+ * 的滞后：任一来源足够新，就按新的算。
+ */
 function installedVersion() {
-  const direct = fromRuntimeJson()
-  if (direct) return direct
-
   const registry = fromRegistry()
-  if (registry) return registry
-
   const asarPath = process.env.DSH_APP_ASAR
-    || (process.env.DSH_INSTALL_DIR ? String(process.env.DSH_INSTALL_DIR).replace(/\\/g, '/').replace(/\/resources\/app\.asar[\s\S]*$/, '/resources/app.asar') : '')
-  const version = asarVersion(asarPath)
-  if (version) return { version, runtime: 'app.asar', node: process.version, detectedBy: 'app.asar' }
+    || (registry && registry.installDir ? join(registry.installDir, 'resources', 'app.asar') : '')
+  const exeVersion = fromExe(registry && registry.installDir)
 
-  const exe = fromExe(registry && registry.installDir)
-  if (exe) return { version: exe, runtime: 'exe', node: process.version, detectedBy: 'exe FileVersion' }
+  const sources = [
+    fromRuntimeJson(),
+    registry,
+    asarVersion(asarPath) ? { version: asarVersion(asarPath), runtime: 'app.asar', node: process.version, detectedBy: 'app.asar' } : null,
+    exeVersion ? { version: exeVersion, runtime: 'exe', node: process.version, detectedBy: 'exe FileVersion' } : null,
+  ].filter((entry) => entry && entry.version)
 
-  throw new Error('无法确定已安装的 DSH 版本（runtime.json 缺失，注册表/app.asar/exe 都读不到）')
+  if (!sources.length) {
+    throw new Error('无法确定已安装的 DSH 版本（runtime.json 缺失，注册表/app.asar/exe 都读不到）')
+  }
+
+  const newest = sources.reduce((best, entry) => (compare(entry.version, best.version) > 0 ? entry : best), sources[0])
+  const stale = sources.filter((entry) => entry !== newest && compare(entry.version, newest.version) < 0)
+  return Object.assign({}, newest, {
+    sources: sources.map((entry) => ({ version: entry.version, detectedBy: entry.detectedBy })),
+    stale: stale.length
+      ? stale.map((entry) => entry.detectedBy + '=' + entry.version + '（落后，已忽略）')
+      : undefined,
+  })
 }
 
 async function latestFromFeed() {
@@ -230,6 +247,7 @@ try {
     name,
     range,
     acceptsLatest: result.latest ? rangeAccepts(range, result.latest) : null,
+    acceptsInstalled: rangeAccepts(range, installed.version),
   }))
 
   result.contract = CONTRACT.map(({ name }) => ({
@@ -237,15 +255,20 @@ try {
     imported: readFileSync(join(root, 'lib/index.js'), 'utf8').includes("'" + name + "'"),
   }))
 
+  /* 先看声明范围，再看版本大小：只比版本会漏掉"已装的新版本不在声明范围内"这种情况
+   * （实测 0.3.0-rc.1 一度被判 compatible，范围其实还停在 ^0.2.2-rc.1）。 */
+  const rangeCoversBoth = result.ranges.length > 0
+    && result.ranges.every((entry) => entry.acceptsLatest !== false && entry.acceptsInstalled)
+
   if (!result.latest) {
     result.verdict = 'unknown-latest'
+  } else if (!rangeCoversBoth) {
+    result.verdict = 'widen-ranges'
+    result.exit = 2
   } else if (compare(result.latest, installed.version) <= 0) {
     result.verdict = 'compatible'
-  } else if (result.ranges.every((entry) => entry.acceptsLatest)) {
-    result.verdict = 'range-ok-but-untested'
-    result.exit = 2
   } else {
-    result.verdict = 'widen-ranges'
+    result.verdict = 'range-ok-but-untested'
     result.exit = 2
   }
 } catch (error) {
@@ -259,7 +282,10 @@ if (asJson) {
 } else {
   console.log('installed :', result.installed ? result.installed.version + ' (' + result.installed.runtime + ', node ' + result.installed.node + ')' : '?')
   console.log('latest    :', result.latest || '?', result.source ? '(' + result.source + ')' : '')
-  for (const entry of result.ranges) console.log('range     :', entry.name, entry.range, '->', entry.acceptsLatest ? 'accepts latest' : 'does NOT accept latest')
+  for (const entry of result.ranges) {
+    console.log('range     :', entry.name, entry.range)
+    console.log('            latest:', entry.acceptsLatest ? 'accepted' : 'NOT accepted', '| installed:', entry.acceptsInstalled ? 'accepted' : 'NOT accepted')
+  }
   console.log('verdict   :', result.verdict, '(exit ' + result.exit + ')')
   if (result.error) console.log('error     :', result.error)
 }

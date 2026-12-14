@@ -13,7 +13,13 @@ function check(name, condition, detail) {
 const source = readFileSync(join(HERE, '..', 'lib', 'client.js'), 'utf8')
 const pkg = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'))
 
-check('bundle asks for the official primitives', source.includes('require("@deepseek-ai/dsh-client-ui-primitives")'))
+// 0.3.0-rc.1 moved the components into the "./client" subpath; the bare specifier
+// stays as a fallback for hosts that still export everything from the root.
+check('bundle tries the primitives client subpath first',
+  source.indexOf('"@deepseek-ai/dsh-client-ui-primitives/client"') > 0
+  && source.indexOf('"@deepseek-ai/dsh-client-ui-primitives/client"') < source.indexOf('"@deepseek-ai/dsh-client-ui-primitives"'))
+check('bundle keeps the bare specifier as a fallback', source.includes('"@deepseek-ai/dsh-client-ui-primitives"'))
+check('bundle loads the primitives through the specifier list', source.includes('PRIMITIVE_SPECIFIERS[primitiveIndex]'))
 check('package.json injects the primitives', (pkg.dsh?.client?.inject ?? []).includes('@deepseek-ai/dsh-client-ui-primitives'), JSON.stringify(pkg.dsh?.client?.inject))
 check('no raw checkbox left in the settings card', !source.includes('type: "checkbox", checked: value.enabled'))
 
